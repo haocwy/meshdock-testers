@@ -17,7 +17,8 @@ on:
 
 jobs:
   debug:
-    runs-on: ubuntu-latest
+    # macOS 有原生虚拟化：ubuntu runner 撞到没有 KVM 的机器模拟器就起不来（连续两次超时）
+    runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +35,7 @@ jobs:
         with:
           api-level: ${{ inputs.api_level }}
           target: google_apis
-          arch: x86_64
+          arch: arm64-v8a   # macos-15 是 Apple Silicon
           profile: ${{ inputs.device_profile }}
           ram-size: 4096M
           disable-animations: true
