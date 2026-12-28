@@ -22,9 +22,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04, macos-15]
+        # 镜像架构要跟 runner 一致：x86 机器跑 ARM 镜像只能纯软件模拟，永远开不了机
+        # （上一轮 ubuntu 两台就是这么超时的）；macOS arm64 才用 arm64 镜像
+        include:
+          - os: ubuntu-latest
+            arch: x86_64
+          - os: ubuntu-24.04
+            arch: x86_64
+          - os: macos-15
+            arch: arm64-v8a
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
 
@@ -40,10 +48,12 @@ jobs:
         with:
           api-level: ${{ inputs.api_level }}
           target: google_apis
-          arch: arm64-v8a   # macos-15 是 Apple Silicon
+          arch: ${{ matrix.arch }}
           profile: ${{ inputs.device_profile }}
           ram-size: 4096M
           disable-animations: true
+          # runner 没有 KVM 时退回纯软件模拟，开机要十几分钟，默认 10 分钟超时不够
+          emulator-boot-timeout: 1800
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash debug-capture.sh
 
