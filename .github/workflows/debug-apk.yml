@@ -41,6 +41,15 @@ jobs:
           BUILD_ARGS_SECRET: ${{ secrets.BUILD_ARGS }}
         run: curl -fsSL -o app.apk "$BUILD_ARGS_SECRET"
 
+      # runner 自带 /dev/kvm 但设备权限没开，模拟器检查时判成“没有硬件加速”，
+      # 强行 -accel off 纯软件模拟又直接拒绝启动（白等 30 分钟）。
+      # 放开 KVM 权限后能正常硬件加速开机——框架自己的测试任务就是这么做的，抄过来
+      - name: 打开 KVM 权限
+        if: runner.os == 'Linux'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
       - name: 模拟器里装包开应用并抓证据
         uses: reactivecircus/android-emulator-runner@v2
         env:
