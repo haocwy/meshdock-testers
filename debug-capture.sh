@@ -25,12 +25,22 @@ adb exec-out screencap -p > debug-out/01-first-launch.png
 sleep 4
 adb exec-out screencap -p > debug-out/02-after-10s.png
 adb shell uiautomator dump > debug-out/uiautomator-02.txt 2>&1
-adb pull /sdcard/window_dump.xml debug-out/window_dump.xml > /dev/null 2>&1 || true
+adb exec-out cat /sdcard/window_dump.xml > debug-out/window_dump.xml 2>/dev/null || true
 
 echo "== 退出到桌面抓崩溃"
 adb shell input keyevent KEYCODE_HOME
 sleep 4
 adb exec-out screencap -p > debug-out/03-after-home.png
+
+echo "== 划掉任务触发进程销毁（AI 测试的退出崩溃发生在这条路径上）"
+adb shell input keyevent KEYCODE_APP_SWITCH
+sleep 2
+# 最近任务里把卡片划走：触发 onDestroy 走完整销毁流程
+adb shell input swipe 540 900 540 200 200
+sleep 1
+adb shell input keyevent KEYCODE_HOME
+sleep 4
+adb exec-out screencap -p > debug-out/03b-after-destroy.png
 
 echo "== 收 logcat（白屏期 JS 异常和退出崩溃都在这里）"
 adb logcat -d > debug-out/logcat-full.txt 2>&1
@@ -40,6 +50,8 @@ echo "== 再开一次 App 看是不是必现"
 adb shell monkey -p com.meshdock.mobile -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 sleep 8
 adb exec-out screencap -p > debug-out/04-second-launch.png
+adb shell uiautomator dump > debug-out/uiautomator-04.txt 2>&1
+adb exec-out cat /sdcard/window_dump.xml > debug-out/window_dump-04.xml 2>/dev/null || true
 adb logcat -d > debug-out/logcat-second.txt 2>&1
 
 echo "采集完成"; ls -la debug-out/ | tail -12
