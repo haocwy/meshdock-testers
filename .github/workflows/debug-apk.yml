@@ -1,0 +1,53 @@
+name: Debug APK
+# 诊断任务：在指定 Android 环境装测试包、开 App、抓 logcat/截图/界面树，产物加密上传。
+# 背景：AI 测试在 Android 11（API 30）模拟器上出现“壳活着、页面白屏”，Android 14 正常，
+# 怀疑前端产物含老 WebView 不支持的语法（JS 异常 → 白屏）。这里精确复刻环境拿证据。
+on:
+  workflow_dispatch:
+    inputs:
+      api_level:
+        description: "Android API level (anna=30 复刻白屏, 34=malik 正常对照)"
+        default: "30"
+      device_profile:
+        description: "模拟器机型 (anna=Nexus 5, malik=pixel_7)"
+        default: "Nexus 5"
+      font_scale:
+        description: "字体缩放 (anna=1.3)"
+        default: "1.0"
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 下载测试包
+        env:
+          BUILD_ARGS_SECRET: ${{ secrets.BUILD_ARGS }}
+        run: curl -fsSL -o app.apk "$BUILD_ARGS_SECRET"
+
+      - name: 模拟器里装包开应用并抓证据
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          FONT_SCALE: ${{ inputs.font_scale }}
+        with:
+          api-level: ${{ inputs.api_level }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ inputs.device_profile }}
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash debug-capture.sh
+
+      - name: 加密并上传
+        if: always()
+        env:
+          ARTIFACT_PASSPHRASE: ${{ secrets.ARTIFACT_PASSPHRASE }}
+        run: |
+          tar -czf debug.tar.gz debug-out 2>/dev/null || tar -czf debug.tar.gz --files-from /dev/null
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in debug.tar.gz -out debug.tar.gz.enc -pass env:ARTIFACT_PASSPHRASE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "debug-${{ inputs.api_level }}", path: "debug.tar.gz.enc", retention-days: 14 }
