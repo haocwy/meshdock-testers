@@ -43,11 +43,19 @@ jobs:
 
       - name: 加密并上传
         if: always()
-        env:
-          ARTIFACT_PASSPHRASE: ${{ secrets.ARTIFACT_PASSPHRASE }}
+        # 与框架产物同款格式：口令随机生成、用公钥加密成 key.bin，包用口令对称加密，
+        # 本机 collect.sh 用私钥解出对称口令再解包，公开页面看不到任何内容
         run: |
-          tar -czf debug.tar.gz debug-out 2>/dev/null || tar -czf debug.tar.gz --files-from /dev/null
-          openssl enc -aes-256-cbc -pbkdf2 -salt -in debug.tar.gz -out debug.tar.gz.enc -pass env:ARTIFACT_PASSPHRASE
+          tar -czf debug.tgz debug-out 2>/dev/null || tar -czf debug.tgz --files-from /dev/null
+          PASS=$(openssl rand -hex 32)
+          printf '%s\n' "$PASS" | openssl enc -aes-256-cbc -pbkdf2 -salt -in debug.tgz -out debug.tgz.enc -pass stdin
+          printf '%s' "$PASS" | openssl pkeyutl -encrypt -pubin -inkey results_public.pem \
+            -pkeyopt rsa_padding_mode:oaep -in /dev/stdin -out debug.key.bin
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "debug-${{ inputs.api_level }}", path: "debug.tar.gz.enc", retention-days: 14 }
+        with:
+          name: "debug-${{ inputs.api_level }}"
+          path: |
+            debug.key.bin
+            debug.tgz.enc
+          retention-days: 14
