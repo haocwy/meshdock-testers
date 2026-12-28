@@ -17,8 +17,13 @@ on:
 
 jobs:
   debug:
-    # macOS 有原生虚拟化：ubuntu runner 撞到没有 KVM 的机器模拟器就起不来（连续两次超时）
-    runs-on: macos-15
+    # 三路抽奖：ubuntu 池可能抽到没 KVM 的机器（模拟器起不来）、macOS 池常常排队没机器，
+    # 多池并发谁先跑通算谁的（fail-fast 关掉，别一路失败杀掉其他路）
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -55,7 +60,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: "debug-${{ inputs.api_level }}"
+          name: "debug-${{ inputs.api_level }}-${{ matrix.os }}"
           path: |
             debug.key.bin
             debug.tgz.enc
