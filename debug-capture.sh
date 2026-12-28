@@ -46,6 +46,10 @@ echo "== 收 logcat（白屏期 JS 异常和退出崩溃都在这里）"
 adb logcat -d > debug-out/logcat-full.txt 2>&1
 grep -E "chromium|WebView|Console|FORTIFY|DEBUG|libc|meshdock|AndroidRuntime|CRASH" debug-out/logcat-full.txt > debug-out/logcat-key.txt 2>/dev/null || true
 
+echo "== 崩溃墓碑（tombstone 里的函数级堆栈；模拟器 SELinux 拦了 crash_dump 往 logcat 写）"
+adb bugreport debug-out/bugreport.zip > debug-out/bugreport.txt 2>&1 || true
+adb exec-out cat /data/tombstones/tombstone_00 > debug-out/tombstone_00.txt 2>/dev/null || true
+
 echo "== 再开一次 App 看是不是必现"
 adb shell monkey -p com.meshdock.mobile -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 sleep 8
