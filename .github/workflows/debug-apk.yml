@@ -39,7 +39,13 @@ jobs:
       - name: 下载测试包
         env:
           BUILD_ARGS_SECRET: ${{ secrets.BUILD_ARGS }}
-        run: curl -fsSL -o app.apk "$BUILD_ARGS_SECRET"
+        # 170MB 大文件走 HTTP/2 常被中途断流（curl 92），HTTP/1.1 + 断点续传 + 重试兜住
+        run: |
+          for i in 1 2 3 4 5; do
+            curl --http1.1 -fL -C - -o app.apk "$BUILD_ARGS_SECRET" && break
+            sleep 5
+          done
+          test -s app.apk
 
       # runner 自带 /dev/kvm 但设备权限没开，模拟器检查时判成“没有硬件加速”，
       # 强行 -accel off 纯软件模拟又直接拒绝启动（白等 30 分钟）。
