@@ -38,8 +38,12 @@ adb exec-out screencap -p > debug-out/06-sheet-scrolled.png
 
 # 点进输入框拉起键盘：验证弹层随键盘避让（「确定」被键盘盖是两轮 AI 测试的硬伤），
 # MeshDockInsets 日志同时给出注入的三个变量值。点哪个框从界面树取坐标（固定坐标
-# 会被弹层滚动位置带偏，实测点空过）
-ED=$(grep -o '<node[^>]*class="android.widget.EditText"[^>]*bounds="[^"]*"' debug-out/window_dump-1.xml 2>/dev/null | head -1)
+# 会被弹层滚动位置带偏，实测点空过）；第一张树常是只有外壳的浅树，五张里挑有输入框的
+ED=""
+for f in debug-out/window_dump-1.xml debug-out/window_dump-2.xml debug-out/window_dump-3.xml debug-out/window_dump-4.xml debug-out/window_dump-5.xml; do
+  ED=$(grep -o '<node[^>]*class="android.widget.EditText"[^>]*bounds="[^"]*"' "$f" 2>/dev/null | head -1)
+  [ -n "$ED" ] && break
+done
 XY=$(echo "$ED" | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | head -4)
 if [ "$(echo "$XY" | wc -l)" -eq 4 ]; then
   set -- $XY
