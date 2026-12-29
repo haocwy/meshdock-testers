@@ -30,6 +30,11 @@ adb exec-out screencap -p > debug-out/02-after-10s.png
 adb shell input tap 1004 220
 sleep 2
 adb exec-out screencap -p > debug-out/05-create-sheet.png
+# 弹层滚到底再截一张：验证「确定」主按钮是否完整露在系统导航条之上
+adb shell input swipe 540 1500 540 500 300
+adb shell input swipe 540 1500 540 500 300
+sleep 1
+adb exec-out screencap -p > debug-out/06-sheet-scrolled.png
 for i in 1 2 3 4 5; do
   adb shell uiautomator dump > debug-out/uiautomator-02.txt 2>&1
   adb exec-out cat /sdcard/window_dump.xml > debug-out/window_dump-$i.xml 2>/dev/null || true
