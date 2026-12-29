@@ -35,6 +35,14 @@ adb shell input swipe 540 1500 540 500 300
 adb shell input swipe 540 1500 540 500 300
 sleep 1
 adb exec-out screencap -p > debug-out/06-sheet-scrolled.png
+
+# 点进名称输入框拉起键盘：验证弹层随键盘避让（「确定」被键盘盖是两轮 AI 测试的硬伤），
+# MeshDockInsets 日志同时给出注入的三个变量值
+adb shell input tap 540 700
+sleep 2
+adb exec-out screencap -p > debug-out/07-keyboard.png
+adb shell uiautomator dump > debug-out/uiautomator-07.txt 2>&1
+adb exec-out cat /sdcard/window_dump.xml > debug-out/window_dump-kb.xml 2>/dev/null || true
 for i in 1 2 3 4 5; do
   adb shell uiautomator dump > debug-out/uiautomator-02.txt 2>&1
   adb exec-out cat /sdcard/window_dump.xml > debug-out/window_dump-$i.xml 2>/dev/null || true
