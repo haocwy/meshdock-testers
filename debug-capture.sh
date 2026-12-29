@@ -36,9 +36,15 @@ adb shell input swipe 540 1500 540 500 300
 sleep 1
 adb exec-out screencap -p > debug-out/06-sheet-scrolled.png
 
-# 点进名称输入框拉起键盘：验证弹层随键盘避让（「确定」被键盘盖是两轮 AI 测试的硬伤），
-# MeshDockInsets 日志同时给出注入的三个变量值
-adb shell input tap 540 700
+# 点进输入框拉起键盘：验证弹层随键盘避让（「确定」被键盘盖是两轮 AI 测试的硬伤），
+# MeshDockInsets 日志同时给出注入的三个变量值。点哪个框从界面树取坐标（固定坐标
+# 会被弹层滚动位置带偏，实测点空过）
+ED=$(grep -o '<node[^>]*class="android.widget.EditText"[^>]*bounds="[^"]*"' debug-out/window_dump-1.xml 2>/dev/null | head -1)
+XY=$(echo "$ED" | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | head -4)
+if [ "$(echo "$XY" | wc -l)" -eq 4 ]; then
+  set -- $XY
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+fi
 sleep 2
 adb exec-out screencap -p > debug-out/07-keyboard.png
 adb shell uiautomator dump > debug-out/uiautomator-07.txt 2>&1
