@@ -24,13 +24,17 @@ sleep 6
 adb exec-out screencap -p > debug-out/01-first-launch.png
 sleep 4
 adb exec-out screencap -p > debug-out/02-after-10s.png
-# 点右上角加号开新建弹层：① WebView 的无障碍树要交互后才展开，不然只拿到外壳节点；
-# ② 弹层正好能验证字段的无障碍名、主按钮是否被系统导航条盖住（两条 AI 测试发现）
+# 点右上角加号开新建弹层：弹层正好能验证字段的无障碍名、主按钮是否被系统导航条盖住
+# （两条 AI 测试发现）。WebView 的无障碍树展开是概率性的（测试框架自己的 dump 也深浅交替），
+# 连打五次 dump 拼出一次深树
 adb shell input tap 1004 220
 sleep 2
 adb exec-out screencap -p > debug-out/05-create-sheet.png
-adb shell uiautomator dump > debug-out/uiautomator-02.txt 2>&1
-adb exec-out cat /sdcard/window_dump.xml > debug-out/window_dump.xml 2>/dev/null || true
+for i in 1 2 3 4 5; do
+  adb shell uiautomator dump > debug-out/uiautomator-02.txt 2>&1
+  adb exec-out cat /sdcard/window_dump.xml > debug-out/window_dump-$i.xml 2>/dev/null || true
+  sleep 2
+done
 
 echo "== 退出到桌面抓崩溃"
 adb shell input keyevent KEYCODE_HOME
